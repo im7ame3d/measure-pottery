@@ -10,6 +10,7 @@ type Order = {
   customer: { first_name: string; last_name: string; email: string; phone: string };
   address: { street: string; district: string; city: string; postal_code: string; national_address: string };
   items: { slug: string; name_ar: string; price: number; qty: number }[];
+  paid_at?: string | null; paid_amount?: number | null; transaction_id?: string | null; bill_id?: number | null;
 };
 
 const wa = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^0/, "966")}`;
@@ -55,7 +56,10 @@ export default function Orders() {
                   <div className="adm-grid3">
                     <div><h3>العميل</h3><p>{o.customer.first_name} {o.customer.last_name}<br /><a href={wa(o.customer.phone)} target="_blank" rel="noreferrer" dir="ltr">{o.customer.phone}</a><br /><a href={`mailto:${o.customer.email}`} dir="ltr">{o.customer.email}</a></p></div>
                     <div><h3>العنوان</h3><p>{o.address.street}<br />{o.address.district}، {o.address.city}{o.address.postal_code && <><br />الرمز البريدي: {o.address.postal_code}</>}{o.address.national_address && <><br />العنوان الوطني: <span dir="ltr">{o.address.national_address}</span></>}</p></div>
-                    <div><h3>التوصيل والدفع</h3><p>{DELIVERY_AR[o.delivery] ?? o.delivery}<br />{PAYMENT_AR[o.payment] ?? o.payment}{o.gift_wrap && <><br />مع تغليف هدية</>}</p></div>
+                    <div><h3>التوصيل والدفع</h3><p>{DELIVERY_AR[o.delivery] ?? o.delivery}<br />{PAYMENT_AR[o.payment] ?? o.payment}{o.gift_wrap && <><br />مع تغليف هدية</>}<br />
+                      {o.paid_at
+                        ? <>مدفوع عبر طويق باي: {riyal(o.paid_amount ?? o.total)} · {dateAr(o.paid_at)}{o.transaction_id && <><br /><small className="muted" dir="ltr">{o.transaction_id}</small></>}</>
+                        : <span className="muted">لم يُدفع إلكترونياً بعد</span>}</p></div>
                   </div>
                   <table className="adm-table">
                     <thead><tr><th>القطعة</th><th>الكمية</th><th>السعر</th></tr></thead>

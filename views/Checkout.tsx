@@ -66,12 +66,18 @@ export default function Checkout() {
           setSending(true); setFailed(false);
           try {
             // the database recalculates prices, delivery and gift wrap from its own records
-            const res = await rpc<{ id: number }>("place_order", {
+            const res = await rpc<{ id: number; token?: string }>("place_order", {
               p_items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
               p_customer: { first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone },
               p_address: { street: f.street, district: f.district, city: f.city, postal_code: f.postal_code, national_address: f.national_address },
               p_delivery: ship, p_payment: pay, p_gift_wrap: giftWrap, p_lang: lang,
             });
+            // pay online with Tuwaiq Pay when it's set up; otherwise the studio confirms the order and payment by WhatsApp
+            if (res.token) {
+              const pay = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: res.token }) })
+                .then((r) => r.json()).catch(() => null) as { link?: string } | null;
+              if (pay?.link) { window.location.href = pay.link; return; }
+            }
             setPlaced("#" + num(res.id, lang).replace(/[,٬]/g, "")); clear(); window.scrollTo(0, 0);
           } catch {
             setFailed(true);
