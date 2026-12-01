@@ -52,7 +52,7 @@ export const ORDER_STATUS: Record<string, string> = {
 };
 export const ENQUIRY_STATUS: Record<string, string> = { new: "جديد", contacted: "تم التواصل", closed: "مغلق" };
 export const DELIVERY_AR: Record<string, string> = { standard: "توصيل عادي", express: "توصيل سريع", pickup: "استلام من المعمل" };
-export const PAYMENT_AR: Record<string, string> = { card: "مدى / بطاقة", apple: "Apple Pay" };
+export const PAYMENT_AR: Record<string, string> = { tuwaiqpay: "طويق باي", card: "مدى / بطاقة", apple: "Apple Pay" };
 
 export const dateAr = (iso: string) =>
   new Date(iso).toLocaleString("ar-SA", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", calendar: "gregory", numberingSystem: "arab" });

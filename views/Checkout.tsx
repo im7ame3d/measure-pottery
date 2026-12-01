@@ -12,7 +12,6 @@ import { img, pName, sar } from "@/lib/products";
 import { rpc } from "@/lib/supabase-config";
 import { DELIVERY, FREE_SHIPPING_OVER } from "@/lib/shipping";
 
-const PAYMENT = [["card", "mada / Visa / Mastercard", "Card", "مدى / فيزا / ماستركارد", "بطاقة"], ["apple", "Apple Pay", "Apple Pay", "Apple Pay", "Apple Pay"]];
 const CITIES = [["Riyadh", "الرياض"], ["Jeddah", "جدة"], ["Dammam", "الدمام"], ["Khobar", "الخبر"], ["Makkah", "مكة المكرمة"], ["Madinah", "المدينة المنورة"]];
 
 export default function Checkout() {
@@ -24,7 +23,6 @@ export default function Checkout() {
   const t = tr(lang);
   const free_ = t("Free", "مجاناً");
   const [ship, setShip] = useState("standard");
-  const [pay, setPay] = useState("card");
   const [placed, setPlaced] = useState<string | null>(null);
   const shipping = DELIVERY.find((d) => d.id === ship)!.price;
   const free = ship === "standard" && subtotal >= FREE_SHIPPING_OVER;
@@ -70,7 +68,7 @@ export default function Checkout() {
               p_items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
               p_customer: { first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone },
               p_address: { street: f.street, district: f.district, city: f.city, postal_code: f.postal_code, national_address: f.national_address },
-              p_delivery: ship, p_payment: pay, p_gift_wrap: giftWrap, p_lang: lang,
+              p_delivery: ship, p_payment: "tuwaiqpay", p_gift_wrap: giftWrap, p_lang: lang, // the card or Apple Pay is chosen on the Tuwaiq Pay page
             });
             // pay online with Tuwaiq Pay when it's set up; otherwise the studio confirms the order and payment by WhatsApp
             if (res.token) {
@@ -112,15 +110,6 @@ export default function Checkout() {
                   <input type="radio" name="ship" checked={ship === d.id} onChange={() => setShip(d.id)} />
                   <span style={{ flex: 1 }}><b style={{ fontWeight: 500, display: "block" }}>{t(d.title, d.ar[0])}</b><span className="small muted">{t(d.sub, d.ar[1])}</span></span>
                   <b style={{ fontWeight: 500 }}>{d.price ? (d.id === "standard" && free ? free_ : sar(d.price, lang)) : free_}</b>
-                </label>
-              ))}
-            </fieldset>
-            <fieldset style={{ border: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <legend><h3 style={{ marginBottom: 18 }}>{t("Payment", "الدفع")}</h3></legend>
-              {PAYMENT.map(([id, en, tag, ar, tagAr]) => (
-                <label key={id} className="radio-opt">
-                  <input type="radio" name="pay" checked={pay === id} onChange={() => setPay(id)} />
-                  <span style={{ flex: 1, fontWeight: 500 }}>{t(en, ar)}</span><span className="tag">{t(tag, tagAr)}</span>
                 </label>
               ))}
             </fieldset>
