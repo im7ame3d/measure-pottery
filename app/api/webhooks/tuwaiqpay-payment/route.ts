@@ -32,9 +32,11 @@ async function log(result: string, td: Details | undefined, orderId: number | nu
 }
 
 export async function POST(req: Request) {
-  if (!SECRET || !serverDbReady()) return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 });
+  if (!SECRET) return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 });
   const sig = req.headers.get(HEADER) ?? "";
   if (!sig || !same(sig, SECRET)) return NextResponse.json({ ok: false }, { status: 401 });
+  // signature is valid; without database access we can't record it, so ask Tuwaiq Pay to retry
+  if (!serverDbReady()) return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 });
 
   const payload = await req.json().catch(() => null);
   const td: Details | undefined = payload?.transactionDetails;
