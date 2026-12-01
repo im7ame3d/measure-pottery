@@ -25,7 +25,6 @@ type CartCtx = {
 
 const Ctx = createContext<CartCtx | null>(null);
 const KEY = "measure-cart";
-export const FREE_DELIVERY = 500;
 export const GIFT_WRAP = 15;
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -102,7 +101,6 @@ function CartDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
   if (!open) return null;
-  const left = Math.max(0, FREE_DELIVERY - subtotal);
   return (
     <>
       <div className="scrim" onClick={() => setOpen(false)} />
@@ -116,8 +114,7 @@ function CartDrawer() {
         ) : (
           <>
             <div style={{ padding: "16px 32px 0" }}>
-              <p className="small" style={{ marginBottom: 8 }}>{left > 0 ? t(<>You&apos;re <b>{sar(left)}</b> away from free delivery across the Kingdom</>, <>باقي <b>{sar(left, lang)}</b> على التوصيل المجاني لأنحاء المملكة</>) : t("You’ve unlocked free delivery across the Kingdom", "حصلت على توصيل مجاني لأنحاء المملكة")}</p>
-              <div className="progress"><i style={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY) * 100)}%` }} /></div>
+              <p className="small">{t("Free delivery across the Kingdom", "توصيل مجاني لأنحاء المملكة")}</p>
             </div>
             <div className="items">
               {lines.map((l) => {

@@ -70,7 +70,7 @@ export function Header({ overlay = false, announce = true }: { overlay?: boolean
     <>
       {announce && (
       <div className={`announce${overlay ? " overlay-hide" : ""}`}>
-          <span>{t("Free delivery across the Kingdom on orders over ⃁ 500", "توصيل مجاني لأنحاء المملكة للطلبات فوق ٥٠٠ ⃁")}</span>
+          <span>{t("Free delivery across the Kingdom", "توصيل مجاني لأنحاء المملكة")}</span>
         </div>
       )}
       <header className={headCls}>
