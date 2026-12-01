@@ -133,7 +133,6 @@ export default function Checkout() {
             <div className="divider" />
             <div className="sumrow"><span className="muted">{t("Subtotal", "المجموع الفرعي")}</span><span>{sar(subtotal, lang)}</span></div>
             <div className="sumrow"><span className="muted">{t("Shipping", "الشحن")}</span><span>{free || !shipping ? free_ : sar(shipping, lang)}</span></div>
-            <div className="sumrow"><span className="muted">{t("VAT (15%) included", "شامل ضريبة القيمة المضافة (١٥٪)")}</span><span>{sar(Math.round((total - total / 1.15) * 100) / 100, lang)}</span></div>
             <div className="divider" />
             <div className="sumrow total"><span>{t("Total", "الإجمالي")}</span><span>{sar(total, lang)}</span></div>
           </aside>
