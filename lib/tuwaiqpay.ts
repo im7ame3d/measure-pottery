@@ -5,10 +5,11 @@
  *   TUWAIQPAY_BASE_URL   optional, defaults to production (https://onboarding-prod.tuwaiqpay.com.sa)
  */
 const BASE = process.env.TUWAIQPAY_BASE_URL || "https://onboarding-prod.tuwaiqpay.com.sa";
-const USER = process.env.TUWAIQPAY_USERNAME || "";
+const RAW_USER = (process.env.TUWAIQPAY_USERNAME || "").trim();
 const PASS = process.env.TUWAIQPAY_PASSWORD || "";
+const IS_EMAIL = RAW_USER.includes("@");
 
-export const tuwaiqReady = () => USER.length > 0 && PASS.length > 0;
+export const tuwaiqReady = () => RAW_USER.length > 0 && PASS.length > 0;
 
 let cached: { token: string; at: number } | null = null;
 
@@ -17,12 +18,13 @@ async function token(force = false): Promise<string> {
   const res = await fetch(`${BASE}/api/v1/auth/authenticate`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Language": "en" },
-    body: JSON.stringify({ username: USER, userNameType: USER.includes("@") ? "EMAIL" : "MOBILE", password: PASS }),
+    // a mobile username must be in +9665… form, whatever way it was typed into the setting
+    body: JSON.stringify({ username: IS_EMAIL ? RAW_USER.toLowerCase() : saMobile(RAW_USER), userNameType: IS_EMAIL ? "EMAIL" : "MOBILE", password: PASS }),
     cache: "no-store",
   });
   const body = await res.json().catch(() => null);
   const t = body?.data?.access_token as string | undefined;
-  if (!res.ok || !t) throw new Error(`Tuwaiq Pay sign-in failed (${res.status}): ${body?.message ?? ""}`);
+  if (!res.ok || !t) throw new Error(`Tuwaiq Pay sign-in failed (${res.status}, ${IS_EMAIL ? "email" : `mobile ending ${saMobile(RAW_USER).slice(-3)}`}): ${body?.message ?? ""}`);
   cached = { token: t, at: Date.now() };
   return t;
 }
