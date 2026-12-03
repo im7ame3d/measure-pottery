@@ -32,7 +32,7 @@ export default function Terms({ lang }: { lang: Lang }) {
           <h2>{t("Prices", "الأسعار")}</h2>
           <ul>
             <li>{t("All prices are in Saudi riyals and are shown on each product.", "جميع الأسعار بالريال السعودي، وتظهر على كل منتج.")}</li>
-            <li>{t("Delivery fees are shown at checkout before you pay.", "تظهر رسوم التوصيل في صفحة إتمام الطلب قبل الدفع.")}</li>
+            <li>{t("Delivery is free across the Kingdom.", "التوصيل مجاني لجميع مناطق المملكة.")}</li>
             <li>{t("We may change prices at any time; the price that applies is the one shown when you place your order.", "قد نغيّر الأسعار في أي وقت، والسعر المعتمد هو السعر الظاهر وقت إتمام طلبك.")}</li>
           </ul>
 
