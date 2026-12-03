@@ -58,7 +58,8 @@ export async function POST(req: Request) {
 
     if (order.paid_at) { await log("duplicate", td, order.id, payload); return NextResponse.json({ ok: true }); }
 
-    const okStatus = td.bill?.status === "PAID" && ["PENDING_SETTLEMENT", "SETTLED"].includes(td.transactionStatus ?? "");
+    // the docs say PAID, but live payments arrive as APPROVED; the transaction status is what proves payment
+    const okStatus = ["PAID", "APPROVED"].includes(td.bill?.status ?? "") && ["PENDING_SETTLEMENT", "SETTLED"].includes(td.transactionStatus ?? "");
     const amount = Number(td.bill?.amount);
     if (!okStatus || !(Math.abs(amount - Number(order.total)) < 0.01)) {
       await log(!okStatus ? `not-paid:${td.bill?.status}/${td.transactionStatus}` : `amount-mismatch:${amount}≠${order.total}`, td, order.id, payload);
