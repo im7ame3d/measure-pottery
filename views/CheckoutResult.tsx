@@ -14,7 +14,8 @@ type Status = { id: number; status: string; paid: boolean } | null;
 
 /**
  * Where Tuwaiq Pay sends the buyer back after paying. The redirect alone doesn't prove payment, so
- * this page waits for the payment webhook to mark the order paid (checking every few seconds).
+ * this page waits for the payment webhook to mark the order paid, and switches to the thank-you
+ * message as soon as it does, even after showing "not received yet".
  */
 function Result() {
   const lang = useLang();
@@ -35,7 +36,10 @@ function Result() {
         setS(r);
         if (r?.paid) { clear(); return; }
       } catch {}
-      if (++tries < 24) setTimeout(check, 2500); else setGaveUp(true);
+      // every 2.5s for the first minute, then every 10s for another 10 minutes in case the confirmation is slow
+      tries++;
+      if (tries === 24) setGaveUp(true);
+      if (tries < 84) setTimeout(check, tries < 24 ? 2500 : 10000);
     };
     check();
     return () => { stop = true; };

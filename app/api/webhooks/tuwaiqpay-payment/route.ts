@@ -24,6 +24,7 @@ const same = (a: string, b: string) => {
 };
 
 async function log(result: string, td: Details | undefined, orderId: number | null, payload: unknown) {
+  console.info(`tuwaiqpay webhook: ${result}`, { order: orderId, transactionId: td?.transactionId ?? null, bill: td?.bill?.id ?? null, amount: td?.bill?.amount ?? null });
   await sdb("payment_events", {
     method: "POST",
     headers: { Prefer: "return=minimal" },
@@ -32,11 +33,15 @@ async function log(result: string, td: Details | undefined, orderId: number | nu
 }
 
 export async function POST(req: Request) {
-  if (!SECRET) return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 });
+  // every call shows up in the Vercel runtime logs (never the secret itself)
+  if (!SECRET) { console.error("tuwaiqpay webhook: TUWAIQPAY_WEBHOOK_SECRET is not set"); return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 }); }
   const sig = req.headers.get(HEADER) ?? "";
-  if (!sig || !same(sig, SECRET)) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!sig || !same(sig, SECRET)) {
+    console.warn(`tuwaiqpay webhook: rejected, ${sig ? "wrong" : "missing"} ${HEADER} header`, { headers: [...req.headers.keys()] });
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
   // signature is valid; without database access we can't record it, so ask Tuwaiq Pay to retry
-  if (!serverDbReady()) return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 });
+  if (!serverDbReady()) { console.error("tuwaiqpay webhook: SUPABASE_SECRET_KEY is not set"); return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 }); }
 
   const payload = await req.json().catch(() => null);
   const td: Details | undefined = payload?.transactionDetails;
