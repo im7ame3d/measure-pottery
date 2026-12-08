@@ -52,6 +52,7 @@ export async function createBill(input: { amount: number; description: string; c
         customerName: input.customerName.slice(0, 100),
         customerMobilePhone: input.customerMobilePhone,
         includeVat: false,
+        continueWithMaxCharge: false,
         english: input.english,
         redirectUrl: input.redirectUrl,
       }),

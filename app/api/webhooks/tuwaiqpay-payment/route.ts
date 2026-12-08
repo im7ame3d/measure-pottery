@@ -15,29 +15,8 @@ const HEADER = (process.env.TUWAIQPAY_WEBHOOK_HEADER || "x-signature").toLowerCa
 type Order = { id: number; status: string; total: number; paid_at: string | null; bill_id: number | null; transaction_id: string | null };
 type Details = {
   transactionId?: string; transactionStatus?: string; paymentDate?: unknown;
-  bill?: { id?: number; status?: string; amount?: number; description?: string };
+  bill?: { id?: number; status?: string; amount?: number; description?: string; transactionId?: string };
 };
-
-/**
- * Tuwaiq's payment time, read as Riyadh time when it has no zone; now if it can't be read. Live
- * webhooks send it as a list of numbers, [year, month, day, hour, minute, second, nanoseconds];
- * the docs show text like "2026-11-01T10:18:02". Never throws.
- */
-function paidAt(v: unknown) {
-  try {
-    let iso = "";
-    if (Array.isArray(v) && v.length >= 3 && v.every((n) => Number.isFinite(Number(n)))) {
-      const [y, mo, d, h = 0, mi = 0, s = 0, ns = 0] = v.map(Number);
-      const p = (n: number, w = 2) => String(Math.trunc(n)).padStart(w, "0");
-      iso = `${p(y, 4)}-${p(mo)}-${p(d)}T${p(h)}:${p(mi)}:${p(s)}.${p(ns / 1e6, 3)}`;
-    } else if (typeof v === "string") iso = v.trim().replace(" ", "T");
-    if (iso) {
-      const d = new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}+03:00`);
-      if (!Number.isNaN(d.getTime())) return d.toISOString();
-    }
-  } catch {}
-  return new Date().toISOString();
-}
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -56,7 +35,7 @@ async function log(result: string, td: Details | undefined, orderId: number | nu
 export async function POST(req: Request) {
   // every call shows up in the Vercel runtime logs (never the secret itself)
   if (!SECRET) { console.error("tuwaiqpay webhook: TUWAIQPAY_WEBHOOK_SECRET is not set"); return NextResponse.json({ ok: false, error: "not-configured" }, { status: 503 }); }
-  const sig = req.headers.get(HEADER) ?? "";
+  const sig = (req.headers.get(HEADER) ?? "").trim();
   if (!sig || !same(sig, SECRET)) {
     console.warn(`tuwaiqpay webhook: rejected, ${sig ? "wrong" : "missing"} ${HEADER} header`, { headers: [...req.headers.keys()] });
     return NextResponse.json({ ok: false }, { status: 401 });
@@ -66,6 +45,7 @@ export async function POST(req: Request) {
 
   const payload = await req.json().catch(() => null);
   const td: Details | undefined = payload?.transactionDetails;
+  if (td && !td.transactionId && td.bill?.transactionId) td.transactionId = td.bill.transactionId;
   if (!td?.transactionId) { await log("malformed", td, null, payload); return NextResponse.json({ ok: false }, { status: 400 }); }
 
   let orderId: number | null = null;
@@ -81,8 +61,10 @@ export async function POST(req: Request) {
 
     if (order.paid_at) { await log("duplicate", td, order.id, payload); return NextResponse.json({ ok: true }); }
 
-    // the docs say PAID, but live payments arrive as APPROVED; the transaction status is what proves payment
-    const okStatus = ["PAID", "APPROVED"].includes(td.bill?.status ?? "") && ["PENDING_SETTLEMENT", "SETTLED"].includes(td.transactionStatus ?? "");
+    // Tuwaiq only notifies successful payments. The docs say the bill is PAID, but live ones arrive as
+    // APPROVED, so either a paid bill or a PENDING_SETTLEMENT / SETTLED transaction counts
+    const billStatus = String(td.bill?.status ?? "").toUpperCase(), txStatus = String(td.transactionStatus ?? "").toUpperCase();
+    const okStatus = ["PAID", "APPROVED"].includes(billStatus) || ["PENDING_SETTLEMENT", "SETTLED"].includes(txStatus);
     const amount = Number(td.bill?.amount);
     if (!okStatus || !(Math.abs(amount - Number(order.total)) < 0.01)) {
       await log(!okStatus ? `not-paid:${td.bill?.status}/${td.transactionStatus}` : `amount-mismatch:${amount}≠${order.total}`, td, order.id, payload);
@@ -93,7 +75,7 @@ export async function POST(req: Request) {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        paid_at: paidAt(td.paymentDate),
+        paid_at: new Date().toISOString(), // when the confirmation arrived; Tuwaiq's paymentDate format varies
         paid_amount: amount,
         transaction_id: td.transactionId,
         bill_id: td.bill?.id ?? order.bill_id,
