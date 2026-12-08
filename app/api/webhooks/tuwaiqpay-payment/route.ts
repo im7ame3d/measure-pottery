@@ -18,6 +18,18 @@ type Details = {
   bill?: { id?: number; status?: string; amount?: number; description?: string };
 };
 
+/** Tuwaiq's payment time, read as Riyadh time when it has no zone; now if it can't be read. */
+function paidAt(s?: string) {
+  if (s) {
+    const iso = s.trim().replace(" ", "T");
+    const d = new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}+03:00`);
+    if (!Number.isNaN(d.getTime())) return d.toISOString();
+    const loose = new Date(s);
+    if (!Number.isNaN(loose.getTime())) return loose.toISOString();
+  }
+  return new Date().toISOString();
+}
+
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
@@ -47,6 +59,7 @@ export async function POST(req: Request) {
   const td: Details | undefined = payload?.transactionDetails;
   if (!td?.transactionId) { await log("malformed", td, null, payload); return NextResponse.json({ ok: false }, { status: 400 }); }
 
+  let orderId: number | null = null;
   try {
     // match by the transaction we stored when creating the bill, then by bill id, then by the order number in the description
     const byTx = await sdb<Order[]>(`orders?select=id,status,total,paid_at,bill_id,transaction_id&transaction_id=eq.${encodeURIComponent(td.transactionId)}`);
@@ -55,6 +68,7 @@ export async function POST(req: Request) {
     const num = td.bill?.description?.match(/#(\d+)/)?.[1];
     if (!order && num) order = (await sdb<Order[]>(`orders?select=id,status,total,paid_at,bill_id,transaction_id&id=eq.${Number(num)}`))[0];
     if (!order) { await log("no-matching-order", td, null, payload); return NextResponse.json({ ok: true }); }
+    orderId = order.id;
 
     if (order.paid_at) { await log("duplicate", td, order.id, payload); return NextResponse.json({ ok: true }); }
 
@@ -70,7 +84,7 @@ export async function POST(req: Request) {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        paid_at: td.paymentDate ? new Date(`${td.paymentDate}+03:00`).toISOString() : new Date().toISOString(),
+        paid_at: paidAt(td.paymentDate),
         paid_amount: amount,
         transaction_id: td.transactionId,
         bill_id: td.bill?.id ?? order.bill_id,
@@ -80,7 +94,8 @@ export async function POST(req: Request) {
     await log("paid", td, order.id, payload);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("tuwaiqpay webhook: failed", err);
+    console.error("tuwaiqpay webhook: failed", err, { paymentDate: td.paymentDate });
+    await log(`error:${err instanceof Error ? err.message : String(err)}`.slice(0, 200), td, orderId, payload); // keeps the payload so the order can be fixed by hand
     return NextResponse.json({ ok: false }, { status: 500 }); // Tuwaiq Pay retries on non-2xx
   }
 }
