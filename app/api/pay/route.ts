@@ -3,7 +3,7 @@ import { sdb, serverDbReady } from "@/lib/server-db";
 import { SITE_URL } from "@/lib/site";
 import { createBill, saMobile, tuwaiqReady } from "@/lib/tuwaiqpay";
 
-type Order = { id: number; status: string; total: number; lang: string | null; customer: { first_name: string; last_name: string; phone: string } };
+type Order = { id: number; status: string; total: number; subtotal: number; shipping: number; gift_wrap_fee: number; lang: string | null; customer: { first_name: string; last_name: string; phone: string } };
 
 /**
  * Starts payment for an order the buyer just placed: creates a Tuwaiq Pay bill for the order's
@@ -16,9 +16,15 @@ export async function POST(req: Request) {
   if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return NextResponse.json({ ok: false, error: "bad-request" }, { status: 400 });
 
   try {
-    const [order] = await sdb<Order[]>(`orders?select=id,status,total,lang,customer&pay_token=eq.${token}`);
+    const [order] = await sdb<Order[]>(`orders?select=id,status,total,subtotal,shipping,gift_wrap_fee,lang,customer&pay_token=eq.${token}`);
     if (!order) return NextResponse.json({ ok: false, error: "not-found" }, { status: 404 });
     if (order.status !== "pending_payment") return NextResponse.json({ ok: false, error: "not-payable" }, { status: 409 });
+
+    // delivery is free: drop any delivery fee the database added, so the bill and the order agree
+    if (Number(order.shipping) > 0) {
+      order.total = Number(order.subtotal) + Number(order.gift_wrap_fee || 0);
+      await sdb(`orders?id=eq.${order.id}`, { method: "PATCH", body: JSON.stringify({ shipping: 0, total: order.total }) });
+    }
 
     const en = order.lang === "en";
     const bill = await createBill({
