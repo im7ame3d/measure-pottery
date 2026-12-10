@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
-import { admin, dateAr, DELIVERY_AR, ORDER_STATUS, PAYMENT_AR, riyal } from "@/lib/admin";
+import { admin, dateAr, sendOrderToOto, DELIVERY_AR, ORDER_STATUS, PAYMENT_AR, riyal } from "@/lib/admin";
 
 type Order = {
   id: number; created_at: string; status: string; notes: string | null; delivery: string; payment: string; gift_wrap: boolean;
@@ -11,6 +11,7 @@ type Order = {
   address: { street: string; district: string; city: string; postal_code: string; national_address: string };
   items: { slug: string; name_ar: string; price: number; qty: number }[];
   paid_at?: string | null; paid_amount?: number | null; transaction_id?: string | null; bill_id?: number | null;
+  oto_order_id?: string | null; oto_synced_at?: string | null; oto_error?: string | null;
 };
 
 const wa = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^0/, "966")}`;
@@ -19,6 +20,15 @@ export default function Orders() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [filter, setFilter] = useState("open");
   const [open, setOpen] = useState<number | null>(null);
+  const [sending, setSending] = useState<number | null>(null);
+
+  async function toOto(id: number) {
+    setSending(id);
+    const r = await sendOrderToOto(id);
+    setSending(null);
+    if (!r.ok) alert(r.skipped === "pickup" ? "هذا الطلب استلام من المعمل، ما يحتاج شحن." : "تعذّر الإرسال إلى OTO: " + (r.error ?? r.skipped ?? ""));
+    load();
+  }
 
   const load = () =>
     admin().from("orders").select("*").order("created_at", { ascending: false }).then(({ data }) => setOrders((data as Order[]) ?? []));
@@ -59,7 +69,15 @@ export default function Orders() {
                     <div><h3>التوصيل والدفع</h3><p>{DELIVERY_AR[o.delivery] ?? o.delivery}<br />{PAYMENT_AR[o.payment] ?? o.payment}{o.gift_wrap && <><br />مع تغليف هدية</>}<br />
                       {o.paid_at
                         ? <>مدفوع عبر طويق باي: {riyal(o.paid_amount ?? o.total)} · {dateAr(o.paid_at)}{o.transaction_id && <><br /><small className="muted" dir="ltr">{o.transaction_id}</small></>}</>
-                        : <span className="muted">لم يُدفع إلكترونياً بعد</span>}</p></div>
+                        : <span className="muted">لم يُدفع إلكترونياً بعد</span>}
+                      {o.delivery !== "pickup" && <><br />
+                        {o.oto_order_id
+                          ? <>في OTO: <span dir="ltr">{o.oto_order_id}</span></>
+                          : <>
+                              {o.oto_error && <><span className="muted">لم يصل إلى OTO: {o.oto_error}</span><br /></>}
+                              <button className="btn secondary" style={{ marginTop: 8 }} disabled={sending === o.id} onClick={() => toOto(o.id)}>{sending === o.id ? "جارٍ الإرسال…" : "إرسال إلى OTO"}</button>
+                            </>}
+                      </>}</p></div>
                   </div>
                   <table className="adm-table">
                     <thead><tr><th>القطعة</th><th>الكمية</th><th>السعر</th></tr></thead>

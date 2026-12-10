@@ -9,6 +9,15 @@ export const admin = () =>
   (client ??= createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, storageKey: "measure-admin", autoRefreshToken: true } }));
 
 /** Tell the public site to reload products and projects now. */
+/** Sends an order to OTO (shipping) through the server, which holds the OTO key. */
+export async function sendOrderToOto(id: number): Promise<{ ok: boolean; skipped?: string; error?: string }> {
+  const { data } = await admin().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { ok: false, error: "سجّل الدخول من جديد" };
+  const res = await fetch("/api/admin/oto", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
+  return res ? res.json().catch(() => ({ ok: false, error: String(res.status) })) : { ok: false, error: "network" };
+}
+
 export async function refreshSite() {
   const { data } = await admin().auth.getSession();
   const token = data.session?.access_token;

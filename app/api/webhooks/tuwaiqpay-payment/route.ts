@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { sendToOto } from "@/lib/oto";
 import { sdb, serverDbReady } from "@/lib/server-db";
 
 /**
@@ -83,6 +84,7 @@ export async function POST(req: Request) {
       }),
     });
     await log("paid", td, order.id, payload);
+    after(() => sendToOto(order.id)); // book the shipment in OTO after answering Tuwaiq (it wants a reply within 5 seconds)
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("tuwaiqpay webhook: failed", err, { paymentDate: td.paymentDate });
