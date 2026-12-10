@@ -10,7 +10,6 @@ import { href, num, tr } from "@/lib/i18n";
 import { useCatalog } from "@/components/Catalog";
 import { img, pName, sar } from "@/lib/products";
 import { rpc } from "@/lib/supabase-config";
-import { DELIVERY } from "@/lib/shipping";
 
 const CITIES = [["Riyadh", "الرياض"], ["Dhahran", "الظهران"], ["Jeddah", "جدة"], ["Dammam", "الدمام"], ["Khobar", "الخبر"], ["Makkah", "مكة المكرمة"], ["Madinah", "المدينة المنورة"]];
 
@@ -21,8 +20,6 @@ export default function Checkout() {
   const [failed, setFailed] = useState(false);
   const lang = useLang();
   const t = tr(lang);
-  const free_ = t("Free", "مجاناً");
-  const [ship, setShip] = useState("standard");
   const [placed, setPlaced] = useState<string | null>(null);
   const [city, setCity] = useState(CITIES[0][0]);
   const [quote, setQuote] = useState<number | null>(null); // live delivery price from OTO
@@ -36,10 +33,9 @@ export default function Checkout() {
       .catch(() => live && setQuote(NaN));
     return () => { live = false; };
   }, [city, pieces]);
-  const pending = ship === "standard" && (quote === null || Number.isNaN(quote));
-  const shipping = ship === "pickup" || pending ? 0 : quote!;
+  const pending = quote === null || Number.isNaN(quote);
+  const shipping = pending ? 0 : quote!;
   const total = subtotal + (giftWrap ? GIFT_WRAP : 0) + shipping;
-  const priceOf = (id: string) => (id === "pickup" ? free_ : pending ? "…" : sar(quote!, lang));
   const step = placed ? 3 : 1;
 
   return (
@@ -81,7 +77,7 @@ export default function Checkout() {
               p_items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
               p_customer: { first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone },
               p_address: { street: f.street, district: f.district, city: f.city, postal_code: f.postal_code, national_address: f.national_address },
-              p_delivery: ship, p_payment: "tuwaiqpay", p_gift_wrap: giftWrap, p_lang: lang, // the card or Apple Pay is chosen on the Tuwaiq Pay page
+              p_delivery: "standard", p_payment: "tuwaiqpay", p_gift_wrap: giftWrap, p_lang: lang, // the card or Apple Pay is chosen on the Tuwaiq Pay page
             });
             // pay online with Tuwaiq Pay when it's set up; otherwise the studio confirms the order and payment by WhatsApp
             if (res.token) {
@@ -116,16 +112,6 @@ export default function Checkout() {
                 <div className="field"><label htmlFor="na">{t("National address short code", "الرمز المختصر للعنوان الوطني")}</label><input id="na" name="national_address" className="input" placeholder="ABCD1234" /></div>
               </div>
             </fieldset>
-            <fieldset style={{ border: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <legend><h3 style={{ marginBottom: 18 }}>{t("Delivery method", "طريقة التوصيل")}</h3></legend>
-              {DELIVERY.map((d) => (
-                <label key={d.id} className="radio-opt">
-                  <input type="radio" name="ship" checked={ship === d.id} onChange={() => setShip(d.id)} />
-                  <span style={{ flex: 1 }}><b style={{ fontWeight: 500, display: "block" }}>{t(d.title, d.ar[0])}</b><span className="small muted">{t(d.sub, d.ar[1])}</span></span>
-                  <b style={{ fontWeight: 500 }}>{priceOf(d.id)}</b>
-                </label>
-              ))}
-            </fieldset>
             <button className="btn primary" disabled={sending || pending} style={{ alignSelf: "flex-start", padding: "0 44px" }}>{sending ? t("Sending…", "جارٍ الإرسال…") : <>{t("Place order", "تأكيد الطلب")} — {sar(total, lang)}</>}</button>
             {failed && <p className="small" role="alert" style={{ color: "#b3261e" }}>{t("We couldn't place your order just now. Please try again, or message us on WhatsApp.", "تعذّر إرسال طلبك الآن. حاول مرة أخرى، أو راسلنا على واتساب.")}</p>}
             <p className="small muted">{t(<>By placing your order you agree to our <Link href={href(lang, "/terms")} style={{ textDecoration: "underline" }}>terms &amp; conditions</Link> and <Link href={href(lang, "/returns")} style={{ textDecoration: "underline" }}>returns &amp; exchanges policy</Link>.</>, <>بتأكيد الطلب أنت توافق على <Link href={href(lang, "/terms")} style={{ textDecoration: "underline" }}>الشروط والأحكام</Link> و<Link href={href(lang, "/returns")} style={{ textDecoration: "underline" }}>سياسة الاستبدال والاسترجاع</Link>.</>)}</p>
@@ -145,7 +131,7 @@ export default function Checkout() {
             {giftWrap && <div className="row small" style={{ gap: 10, padding: "12px 14px", background: "var(--bg)", borderRadius: 8 }}><Icon name="gift" size={18} /> {t("Gift wrapping + handwritten note", "تغليف هدايا + بطاقة بخط اليد")} <span style={{ marginInlineStart: "auto" }}>{sar(GIFT_WRAP, lang)}</span></div>}
             <div className="divider" />
             <div className="sumrow"><span className="muted">{t("Subtotal", "المجموع الفرعي")}</span><span>{sar(subtotal, lang)}</span></div>
-            <div className="sumrow"><span className="muted">{t("Shipping", "الشحن")}</span><span>{priceOf(ship)}</span></div>
+            <div className="sumrow"><span className="muted">{t("Shipping", "الشحن")}</span><span>{pending ? "…" : sar(shipping, lang)}</span></div>
             <div className="divider" />
             <div className="sumrow total"><span>{t("Total", "الإجمالي")}</span><span>{sar(total, lang)}</span></div>
           </aside>

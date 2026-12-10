@@ -23,10 +23,10 @@ export async function POST(req: Request) {
 
     // delivery is charged at OTO's live price (the same one checkout showed); the order is updated to match the bill
     const pieces = order.items.reduce((n, i) => n + Number(i.qty), 0);
-    const shipping = order.delivery === "pickup" ? 0 : await deliveryPrice(order.address.city, pieces);
+    const shipping = await deliveryPrice(order.address.city, pieces); // every order is delivered (no studio pickup)
     const total = Math.round((Number(order.subtotal) + Number(order.gift_wrap_fee || 0) + shipping) * 100) / 100;
-    if (shipping !== Number(order.shipping) || total !== Number(order.total)) {
-      await sdb(`orders?id=eq.${order.id}`, { method: "PATCH", body: JSON.stringify({ shipping, total }) });
+    if (shipping !== Number(order.shipping) || total !== Number(order.total) || order.delivery !== "standard") {
+      await sdb(`orders?id=eq.${order.id}`, { method: "PATCH", body: JSON.stringify({ shipping, total, delivery: "standard" }) });
     }
     order.total = total;
 

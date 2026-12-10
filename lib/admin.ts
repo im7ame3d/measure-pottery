@@ -60,7 +60,7 @@ export const ORDER_STATUS: Record<string, string> = {
   cancelled: "ملغي",
 };
 export const ENQUIRY_STATUS: Record<string, string> = { new: "جديد", contacted: "تم التواصل", closed: "مغلق" };
-export const DELIVERY_AR: Record<string, string> = { standard: "توصيل عادي", express: "توصيل سريع", pickup: "استلام من المعمل" };
+export const DELIVERY_AR: Record<string, string> = { standard: "توصيل", express: "توصيل سريع", pickup: "استلام من المعمل" };
 export const PAYMENT_AR: Record<string, string> = { tuwaiqpay: "طويق باي", card: "مدى / بطاقة", apple: "Apple Pay" };
 
 export const dateAr = (iso: string) =>
