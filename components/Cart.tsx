@@ -113,9 +113,6 @@ function CartDrawer() {
           <div className="items"><p className="empty">{t("Your cart is empty.", "سلتك فارغة.")}<br /><Link className="btn ghost" href={href(lang, "/shop")} onClick={() => setOpen(false)} style={{ marginTop: 16 }}>{t("Shop pieces", "تسوّق القطع")}</Link></p></div>
         ) : (
           <>
-            <div style={{ padding: "16px 32px 0" }}>
-              <p className="small">{t("Free delivery across the Kingdom", "توصيل مجاني لأنحاء المملكة")}</p>
-            </div>
             <div className="items">
               {lines.map((l) => {
                 const p = bySlug(l.slug);

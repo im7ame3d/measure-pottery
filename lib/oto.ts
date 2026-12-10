@@ -1,4 +1,5 @@
 import { sdb } from "@/lib/server-db";
+import { FALLBACK_DELIVERY } from "@/lib/shipping";
 import { saMobile } from "@/lib/tuwaiqpay";
 
 /**
@@ -47,13 +48,48 @@ async function post(path: string, payload: unknown) {
 }
 
 type Order = {
-  id: number; status: string; delivery: string; gift_wrap: boolean; subtotal: number; total: number; paid_at: string | null; oto_order_id?: string | null;
+  id: number; status: string; delivery: string; gift_wrap: boolean; subtotal: number; shipping: number; total: number; paid_at: string | null; oto_order_id?: string | null;
   customer: { first_name: string; last_name: string; email: string; phone: string };
   address: { street: string; district: string; city: string; postal_code: string; national_address: string };
   items: { slug: string; name_en: string; name_ar: string; price: number; qty: number }[];
 };
 
 const KG_PER_PIECE = 0.8; // a cup or mug with its packing
+const parcelKg = (pieces: number) => Math.max(1, Math.round(pieces * KG_PER_PIECE * 10) / 10);
+const ORIGIN_CITY = process.env.OTO_ORIGIN_CITY || "Dhahran"; // the studio
+const OTO_VAT = 0.15;
+
+type Option = { serviceType?: string; price?: number; maxFreeWeight?: number | null; extraWeightPerKg?: number | null; deliveryCompanyName?: string };
+const quotes = new Map<string, { price: number; until: number }>();
+
+/**
+ * Live delivery price from the studio to a city: the cheapest door-to-door courier OTO offers
+ * (lockers and pickup points left out, since the pieces are fragile), plus OTO's 15% VAT, rounded up
+ * to a whole riyal.
+ * Falls back to FALLBACK_DELIVERY when OTO can't be reached. Cached for 10 minutes.
+ */
+export async function deliveryPrice(city: string, pieces: number): Promise<number> {
+  const kg = parcelKg(pieces);
+  const key = `${city.toLowerCase()}|${kg}`;
+  const hit = quotes.get(key);
+  if (hit && hit.until > Date.now()) return hit.price;
+  if (!otoReady() || !city) return FALLBACK_DELIVERY;
+  try {
+    const body = await post("checkOTODeliveryFee", {
+      originCity: ORIGIN_CITY, destinationCity: city, originCountry: "SA", destinationCountry: "SA",
+      weight: kg, length: 30, width: 25, height: 12,
+    });
+    const door = ((body?.deliveryCompany ?? []) as Option[]).filter((o) => o.serviceType === "express" && Number(o.price) > 0);
+    const cost = (o: Option) => Number(o.price) + Math.max(0, Math.ceil(kg - Number(o.maxFreeWeight ?? kg))) * Number(o.extraWeightPerKg ?? 0);
+    if (!door.length) throw new Error("no door-to-door courier");
+    const price = Math.ceil(Math.min(...door.map(cost)) * (1 + OTO_VAT)); // OTO's prices are before VAT
+    quotes.set(key, { price, until: Date.now() + 10 * 60_000 });
+    return price;
+  } catch (e) {
+    console.error("oto: no live delivery price, using the fallback", { city, kg, error: e instanceof Error ? e.message : String(e) });
+    return FALLBACK_DELIVERY;
+  }
+}
 
 /** The order as OTO's createOrder expects it. The shipment itself is booked in the OTO dashboard. */
 function payload(o: Order) {
@@ -68,9 +104,9 @@ function payload(o: Order) {
     amount_due: 0,
     currency: "SAR",
     subtotal: Number(o.subtotal),
-    shippingAmount: 0,
+    shippingAmount: Number(o.shipping),
     packageCount: 1,
-    packageWeight: Math.max(1, Math.round(pieces * KG_PER_PIECE * 10) / 10),
+    packageWeight: parcelKg(pieces),
     boxWidth: 25, boxLength: 30, boxHeight: 12,
     ...(o.gift_wrap ? { shippingNotes: "Gift wrap / تغليف هدية" } : {}),
     customer: {

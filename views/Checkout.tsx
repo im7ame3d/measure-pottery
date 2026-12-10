@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GIFT_WRAP, useCart } from "@/components/Cart";
 import { Logo } from "@/components/Chrome";
 import Icon from "@/components/Icon";
@@ -10,9 +10,9 @@ import { href, num, tr } from "@/lib/i18n";
 import { useCatalog } from "@/components/Catalog";
 import { img, pName, sar } from "@/lib/products";
 import { rpc } from "@/lib/supabase-config";
-import { DELIVERY, FREE_SHIPPING_OVER } from "@/lib/shipping";
+import { DELIVERY } from "@/lib/shipping";
 
-const CITIES = [["Riyadh", "الرياض"], ["Jeddah", "جدة"], ["Dammam", "الدمام"], ["Khobar", "الخبر"], ["Makkah", "مكة المكرمة"], ["Madinah", "المدينة المنورة"]];
+const CITIES = [["Riyadh", "الرياض"], ["Dhahran", "الظهران"], ["Jeddah", "جدة"], ["Dammam", "الدمام"], ["Khobar", "الخبر"], ["Makkah", "مكة المكرمة"], ["Madinah", "المدينة المنورة"]];
 
 export default function Checkout() {
   const { lines, subtotal, giftWrap, clear } = useCart();
@@ -24,9 +24,22 @@ export default function Checkout() {
   const free_ = t("Free", "مجاناً");
   const [ship, setShip] = useState("standard");
   const [placed, setPlaced] = useState<string | null>(null);
-  const shipping = DELIVERY.find((d) => d.id === ship)!.price;
-  const free = ship === "standard" && subtotal >= FREE_SHIPPING_OVER;
-  const total = subtotal + (giftWrap ? GIFT_WRAP : 0) + (free ? 0 : shipping);
+  const [city, setCity] = useState(CITIES[0][0]);
+  const [quote, setQuote] = useState<number | null>(null); // live delivery price from OTO
+  const pieces = lines.reduce((n, l) => n + l.qty, 0);
+  useEffect(() => {
+    if (!pieces) return;
+    let live = true;
+    setQuote(null);
+    fetch(`/api/shipping/quote?city=${encodeURIComponent(city)}&pieces=${pieces}`)
+      .then((r) => r.json()).then((d) => live && setQuote(Number(d.price)))
+      .catch(() => live && setQuote(NaN));
+    return () => { live = false; };
+  }, [city, pieces]);
+  const pending = ship === "standard" && (quote === null || Number.isNaN(quote));
+  const shipping = ship === "pickup" || pending ? 0 : quote!;
+  const total = subtotal + (giftWrap ? GIFT_WRAP : 0) + shipping;
+  const priceOf = (id: string) => (id === "pickup" ? free_ : pending ? "…" : sar(quote!, lang));
   const step = placed ? 3 : 1;
 
   return (
@@ -97,23 +110,23 @@ export default function Checkout() {
                 <div className="field"><label htmlFor="fn">{t("First name", "الاسم الأول")}</label><input id="fn" name="first_name" className="input" required /></div>
                 <div className="field"><label htmlFor="ln">{t("Last name", "اسم العائلة")}</label><input id="ln" name="last_name" className="input" required /></div>
                 <div className="field span2"><label htmlFor="st">{t("Street address", "عنوان الشارع")}</label><input id="st" name="street" className="input" required placeholder={t("Street, building number", "الشارع، رقم المبنى")} /></div>
-                <div className="field"><label htmlFor="ct">{t("City", "المدينة")}</label><select id="ct" name="city" className="input">{CITIES.map(([en, ar]) => <option key={en} value={en}>{t(en, ar)}</option>)}</select></div>
+                <div className="field"><label htmlFor="ct">{t("City", "المدينة")}</label><select id="ct" name="city" className="input" value={city} onChange={(e) => setCity(e.target.value)}>{CITIES.map(([en, ar]) => <option key={en} value={en}>{t(en, ar)}</option>)}</select></div>
                 <div className="field"><label htmlFor="ds">{t("District", "الحي")}</label><input id="ds" name="district" className="input" required /></div>
                 <div className="field"><label htmlFor="pc">{t("Postal code", "الرمز البريدي")}</label><input id="pc" name="postal_code" className="input" inputMode="numeric" placeholder="12345" /></div>
                 <div className="field"><label htmlFor="na">{t("National address short code", "الرمز المختصر للعنوان الوطني")}</label><input id="na" name="national_address" className="input" placeholder="ABCD1234" /></div>
               </div>
             </fieldset>
             <fieldset style={{ border: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <legend><h3>{t("Delivery method", "طريقة التوصيل")}</h3><p className="small muted" style={{ margin: "6px 0 18px" }}>{t("Shipped and tracked via OTO.", "الشحن والتتبّع عبر OTO.")}</p></legend>
+              <legend><h3 style={{ marginBottom: 18 }}>{t("Delivery method", "طريقة التوصيل")}</h3></legend>
               {DELIVERY.map((d) => (
                 <label key={d.id} className="radio-opt">
                   <input type="radio" name="ship" checked={ship === d.id} onChange={() => setShip(d.id)} />
                   <span style={{ flex: 1 }}><b style={{ fontWeight: 500, display: "block" }}>{t(d.title, d.ar[0])}</b><span className="small muted">{t(d.sub, d.ar[1])}</span></span>
-                  <b style={{ fontWeight: 500 }}>{d.price ? (d.id === "standard" && free ? free_ : sar(d.price, lang)) : free_}</b>
+                  <b style={{ fontWeight: 500 }}>{priceOf(d.id)}</b>
                 </label>
               ))}
             </fieldset>
-            <button className="btn primary" disabled={sending} style={{ alignSelf: "flex-start", padding: "0 44px" }}>{sending ? t("Sending…", "جارٍ الإرسال…") : <>{t("Place order", "تأكيد الطلب")} — {sar(total, lang)}</>}</button>
+            <button className="btn primary" disabled={sending || pending} style={{ alignSelf: "flex-start", padding: "0 44px" }}>{sending ? t("Sending…", "جارٍ الإرسال…") : <>{t("Place order", "تأكيد الطلب")} — {sar(total, lang)}</>}</button>
             {failed && <p className="small" role="alert" style={{ color: "#b3261e" }}>{t("We couldn't place your order just now. Please try again, or message us on WhatsApp.", "تعذّر إرسال طلبك الآن. حاول مرة أخرى، أو راسلنا على واتساب.")}</p>}
             <p className="small muted">{t(<>By placing your order you agree to our <Link href={href(lang, "/terms")} style={{ textDecoration: "underline" }}>terms &amp; conditions</Link> and <Link href={href(lang, "/returns")} style={{ textDecoration: "underline" }}>returns &amp; exchanges policy</Link>.</>, <>بتأكيد الطلب أنت توافق على <Link href={href(lang, "/terms")} style={{ textDecoration: "underline" }}>الشروط والأحكام</Link> و<Link href={href(lang, "/returns")} style={{ textDecoration: "underline" }}>سياسة الاستبدال والاسترجاع</Link>.</>)}</p>
           </div>
@@ -132,7 +145,7 @@ export default function Checkout() {
             {giftWrap && <div className="row small" style={{ gap: 10, padding: "12px 14px", background: "var(--bg)", borderRadius: 8 }}><Icon name="gift" size={18} /> {t("Gift wrapping + handwritten note", "تغليف هدايا + بطاقة بخط اليد")} <span style={{ marginInlineStart: "auto" }}>{sar(GIFT_WRAP, lang)}</span></div>}
             <div className="divider" />
             <div className="sumrow"><span className="muted">{t("Subtotal", "المجموع الفرعي")}</span><span>{sar(subtotal, lang)}</span></div>
-            <div className="sumrow"><span className="muted">{t("Shipping", "الشحن")}</span><span>{free || !shipping ? free_ : sar(shipping, lang)}</span></div>
+            <div className="sumrow"><span className="muted">{t("Shipping", "الشحن")}</span><span>{priceOf(ship)}</span></div>
             <div className="divider" />
             <div className="sumrow total"><span>{t("Total", "الإجمالي")}</span><span>{sar(total, lang)}</span></div>
           </aside>
