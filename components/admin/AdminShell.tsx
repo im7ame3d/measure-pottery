@@ -12,7 +12,6 @@ const NAV = [
   { href: "/admin/enquiries", label: "طلبات الأعمال" },
   { href: "/admin/products", label: "المنتجات" },
   { href: "/admin/projects", label: "أعمالنا" },
-  { href: "/admin/content", label: "محتوى الموقع" },
 ];
 
 /** Signs the admin in, checks they're on the admin list, and frames every dashboard page. */
@@ -56,6 +55,7 @@ export default function AdminShell({ title, actions, children }: { title: string
           })}
         </nav>
         <div className="adm-side-foot">
+          <a href="/?edit" target="_blank" rel="noreferrer">تعديل الموقع ↗</a>
           <a href="/" target="_blank" rel="noreferrer">عرض الموقع ↗</a>
           <span className="muted" dir="ltr">{session.user.email}</span>
           <button className="adm-link" onClick={() => admin().auth.signOut()}>تسجيل الخروج</button>

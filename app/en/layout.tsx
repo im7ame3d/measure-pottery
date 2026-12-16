@@ -7,6 +7,7 @@ import { getProducts } from "@/lib/catalog";
 import { getContent } from "@/lib/content";
 import { setContent } from "@/lib/content-store";
 import { ContentProvider } from "@/components/Content";
+import EditMode from "@/components/EditMode";
 import { SITE_URL } from "@/lib/site";
 import "../globals.css";
 
@@ -24,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={enFontVars}>
       <body>
-        <ContentProvider content={content}><LangProvider lang="en"><CatalogProvider products={products}><CartProvider>{children}</CartProvider></CatalogProvider></LangProvider></ContentProvider>
+        <ContentProvider content={content}><LangProvider lang="en"><CatalogProvider products={products}><CartProvider>{children}<EditMode /></CartProvider></CatalogProvider></LangProvider></ContentProvider>
       </body>
     </html>
   );

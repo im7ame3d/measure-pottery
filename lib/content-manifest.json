@@ -102,6 +102,12 @@
   "ar": "قصتنا"
  },
  {
+  "key": "t7d0cbb4b",
+  "group": "الرئيسية",
+  "en": "From clay to kiln,\nby hand.",
+  "ar": "من الطين إلى الفرن،\nبأيدينا."
+ },
+ {
   "key": "taa1a77ce",
   "group": "الرئيسية",
   "en": "Every piece starts as a lump of clay on our wheel. We throw, trim, glaze and fire in small batches, so each cup, plate and vase carries the marks of the hands that made it.",
@@ -178,6 +184,12 @@
   "group": "قصتنا",
   "en": "The Measure Pottery sign on the studio wall above a red slab roller",
   "ar": "لوحة Measure Pottery على جدار المعمل فوق آلة فرد الطين الحمراء"
+ },
+ {
+  "key": "tf4cfaefa",
+  "group": "قصتنا",
+  "en": "Made slowly,\nmade to last.",
+  "ar": "صُنعت بتأنٍّ،\nلتدوم طويلاً."
  },
  {
   "key": "td30fafe7",

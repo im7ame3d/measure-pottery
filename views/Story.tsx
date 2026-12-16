@@ -30,7 +30,7 @@ export default function Story({ lang }: { lang: Lang }) {
       <main>
         <section className="story-hero">
           <div className="photo"><img src={pic("/img/story-studio-wall.jpg")} alt={t("The Measure Pottery sign on the studio wall above a red slab roller", "لوحة Measure Pottery على جدار المعمل فوق آلة فرد الطين الحمراء")} /></div>
-          <div className="card-over"><div className="eyebrow">{t("Our story", "قصتنا")}</div><h1 style={{ marginTop: 14 }}>{t(<>Made slowly,<br />made to last.</>, <>صُنعت بتأنٍّ،<br />لتدوم طويلاً.</>)}</h1></div>
+          <div className="card-over"><div className="eyebrow">{t("Our story", "قصتنا")}</div><h1 style={{ marginTop: 14, whiteSpace: "pre-line" }}>{t("Made slowly,\nmade to last.", "صُنعت بتأنٍّ،\nلتدوم طويلاً.")}</h1></div>
         </section>
         <section className="wrap section story" style={{ alignItems: "start" }}>
           <h2>{t("Measure began with a single wheel and a simple idea.", "بدأت Measure بعجلة واحدة وفكرة بسيطة.")}</h2>

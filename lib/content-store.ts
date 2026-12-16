@@ -20,3 +20,10 @@ export function textKey(en: string, ar: string) {
 
 /** A site image, or the one the admin swapped in for it. */
 export const pic = (src: string) => store[`img:${src}`]?.image || src;
+
+/** Applies one edit in the browser straight away (the on-page editor), before the server sends it back. */
+export const patchContent = (key: string, row: ContentRow | null) => {
+  const next = { ...store };
+  if (row) next[key] = row; else delete next[key];
+  store = next;
+};

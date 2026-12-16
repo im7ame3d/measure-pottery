@@ -598,3 +598,17 @@ details p { margin-top: 12px; font-size: 14px; color: var(--muted); }
   .section-head.inline .btn { height: 44px; padding: 0 18px; font-size: 14px; }
   .cksteps .label { display: none; }
 }
+
+/* On-page editing for the admin (components/EditMode.tsx) */
+.edit-ui { position: fixed; z-index: 60; left: 50%; translate: -50% 0; bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-soft); font-size: 14px; white-space: nowrap; }
+.edit-btn { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 8px 18px; font: inherit; cursor: pointer; }
+.edit-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.edit-btn:disabled { opacity: 0.5; cursor: default; }
+.edit-note { padding-inline: 8px; color: var(--muted); }
+.editing [data-edit-key] { cursor: text; }
+.editing [data-edit-key]:hover { outline: 1px dashed currentColor; outline-offset: 4px; }
+.editing [data-edit-img], .editing [data-edit-poster] { cursor: copy; }
+.editing img[data-edit-img]:hover, .editing .edit-drop { outline: 3px dashed var(--terracotta); outline-offset: -3px; }
+[data-editing] { outline: 2px solid var(--terracotta) !important; outline-offset: 4px; }
+.edit-busy { opacity: 0.5; }
+@media (max-width: 640px) { .edit-ui { left: 16px; translate: none; bottom: calc(16px + env(safe-area-inset-bottom)); } }
