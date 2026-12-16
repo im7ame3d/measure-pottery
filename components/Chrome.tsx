@@ -31,10 +31,10 @@ const PAY = [
 
 export function Logo({ light = false }: { light?: boolean }) {
   const lang = useLang();
-  // Stacked lockup: mark above the MEASURE / CERAMICS wordmark (single SVG).
+  // Lockup: the pottery drawing above the Measure / CERAMICS wordmark (single SVG).
   return (
     <Link href={href(lang, "/")} className="logo" aria-label={tr(lang)("Measure Ceramics, home", "Measure Ceramics، الصفحة الرئيسية")}>
-      <img className="lockup" src={pic(light ? "/logo/logo-light.svg" : "/logo/logo.svg")} alt="Measure Ceramics" width={121} height={112} />
+      <img className="lockup" src={pic(light ? "/logo/logo-light.svg" : "/logo/logo.svg")} alt="Measure Ceramics" width={148} height={100} />
     </Link>
   );
 }

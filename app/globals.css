@@ -452,7 +452,7 @@ details p { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .bubble.ask { align-self: flex-end; background: #fff; color: var(--ink); box-shadow: var(--shadow-soft); border-end-end-radius: 6px; }
 .chat-reply { display: flex; align-items: flex-end; gap: 10px; }
 .chat-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-soft); display: grid; place-items: center; }
-.chat-avatar img { width: 24px; height: auto; }
+.chat-avatar img { width: 30px; height: auto; }
 .bubble.reply { background: var(--terracotta); color: #fff; box-shadow: var(--shadow-soft); border-end-start-radius: 6px; }
 .bubble.reply b { display: block; font-weight: 500; font-size: 13px; letter-spacing: 0.04em; opacity: 0.85; margin-bottom: 4px; }
 [dir="rtl"] .bubble.reply b { letter-spacing: 0; }
