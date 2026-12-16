@@ -1,5 +1,6 @@
 import { Footer, Header } from "@/components/Chrome";
 import Reveal from "@/components/Reveal";
+import { pic } from "@/lib/content-store";
 import { tr, type Lang } from "@/lib/i18n";
 import { img } from "@/lib/products";
 
@@ -28,7 +29,7 @@ export default function Story({ lang }: { lang: Lang }) {
       <Header />
       <main>
         <section className="story-hero">
-          <div className="photo"><img src="/img/story-studio-wall.jpg" alt={t("The Measure Pottery sign on the studio wall above a red slab roller", "لوحة Measure Pottery على جدار المعمل فوق آلة فرد الطين الحمراء")} /></div>
+          <div className="photo"><img src={pic("/img/story-studio-wall.jpg")} alt={t("The Measure Pottery sign on the studio wall above a red slab roller", "لوحة Measure Pottery على جدار المعمل فوق آلة فرد الطين الحمراء")} /></div>
           <div className="card-over"><div className="eyebrow">{t("Our story", "قصتنا")}</div><h1 style={{ marginTop: 14 }}>{t(<>Made slowly,<br />made to last.</>, <>صُنعت بتأنٍّ،<br />لتدوم طويلاً.</>)}</h1></div>
         </section>
         <section className="wrap section story" style={{ alignItems: "start" }}>
@@ -44,7 +45,7 @@ export default function Story({ lang }: { lang: Lang }) {
           <div className="grid4">
             {PROCESS.map(([s, d, im], i) => (
               <div key={s} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="photo" style={{ height: 300 }}><img src={img(im)} alt={s} loading="lazy" /></div>
+                <div className="photo" style={{ height: 300 }}><img src={pic(img(im))} alt={s} loading="lazy" /></div>
                 <div className="serif" style={{ fontSize: 20, color: "var(--brand)" }}>{ar ? `٠${["١", "٢", "٣", "٤"][i]}` : `0${i + 1}`}</div>
                 <h4>{s}</h4><p className="small muted">{d}</p>
               </div>
@@ -60,7 +61,7 @@ export default function Story({ lang }: { lang: Lang }) {
                 <div key={v} className="chat-pair">
                   <p className="bubble ask">{q}</p>
                   <div className="chat-reply">
-                    <span className="chat-avatar" aria-hidden="true"><img src="/logo/mark.svg" alt="" /></span>
+                    <span className="chat-avatar" aria-hidden="true"><img src={pic("/logo/mark.svg")} alt="" /></span>
                     <p className="bubble reply"><b>{v}</b>{d}</p>
                   </div>
                 </div>

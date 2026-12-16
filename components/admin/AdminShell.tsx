@@ -12,6 +12,7 @@ const NAV = [
   { href: "/admin/enquiries", label: "طلبات الأعمال" },
   { href: "/admin/products", label: "المنتجات" },
   { href: "/admin/projects", label: "أعمالنا" },
+  { href: "/admin/content", label: "محتوى الموقع" },
 ];
 
 /** Signs the admin in, checks they're on the admin list, and frames every dashboard page. */

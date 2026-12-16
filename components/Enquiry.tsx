@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { pic } from "@/lib/content-store";
 import { tr } from "@/lib/i18n";
 import { rpc } from "@/lib/supabase-config";
 import Icon from "./Icon";
@@ -40,7 +41,7 @@ export default function Enquiry({ id, full = false }: { id: string; full?: boole
 
   return (
     <section id={id} className={full ? "enquiry" : "enquiry band"}>
-      <img className="enquiry-bg" src="/img/business-ceiling.jpg" alt="" loading={full ? undefined : "lazy"} />
+      <img className="enquiry-bg" src={pic("/img/business-ceiling.jpg")} alt="" loading={full ? undefined : "lazy"} />
       <div className="wrap enquiry-inner">
         <div className="eyebrow">{t("For cafés & businesses", "للمقاهي والأعمال")}</div>
         <SentForm

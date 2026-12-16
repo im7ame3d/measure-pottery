@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { pic } from "@/lib/content-store";
 import { href, switchHref, tr } from "@/lib/i18n";
 import { CONTACT } from "@/lib/shipping";
 import { CartButton } from "./Cart";
@@ -33,7 +34,7 @@ export function Logo({ light = false }: { light?: boolean }) {
   // Stacked lockup: mark above the MEASURE / CERAMICS wordmark (single SVG).
   return (
     <Link href={href(lang, "/")} className="logo" aria-label={tr(lang)("Measure Ceramics, home", "Measure Ceramics، الصفحة الرئيسية")}>
-      <img className="lockup" src={light ? "/logo/logo-light.svg" : "/logo/logo.svg"} alt="Measure Ceramics" width={121} height={112} />
+      <img className="lockup" src={pic(light ? "/logo/logo-light.svg" : "/logo/logo.svg")} alt="Measure Ceramics" width={121} height={112} />
     </Link>
   );
 }

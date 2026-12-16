@@ -6,6 +6,7 @@ import FocusPanel from "@/components/FocusPanel";
 import Icon from "@/components/Icon";
 import ProductCard from "@/components/ProductCard";
 import Slides from "@/components/Slides";
+import { pic } from "@/lib/content-store";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { getProducts, getProjects } from "@/lib/catalog";
 import { img } from "@/lib/products";
@@ -41,7 +42,7 @@ export default async function Home({ lang }: { lang: Lang }) {
       <main>
         {/* Full-screen video hero with the header floating on top (all screen sizes). */}
         <section className="vhero">
-          <HeroVideo src="/video/hero.mp4" poster="/video/hero-poster.jpg" />
+          <HeroVideo src={pic("/video/hero.mp4")} poster={pic("/video/hero-poster.jpg")} />
           <ProximityBlur root=".vhero" />
           <div className="vhero-copy">
             <div className="eyebrow">{eyebrow}</div>
@@ -60,7 +61,7 @@ export default async function Home({ lang }: { lang: Lang }) {
             <div className="marquee-track">
               {[...CLIENTS, ...CLIENTS].map((c, i) => {
                 const copy = i >= CLIENTS.length;
-                return <div key={i} className="client" aria-hidden={copy || undefined}><img src={c.logo} alt={copy ? "" : c.name} width={c.w} height={c.h} style={{ width: c.w, height: c.h }} /></div>;
+                return <div key={i} className="client" aria-hidden={copy || undefined}>{(() => { const src = pic(c.logo), swapped = src !== c.logo; return <img src={src} alt={copy ? "" : c.name} width={swapped ? undefined : c.w} height={c.h} style={{ width: swapped ? "auto" : c.w, height: c.h }} />; })()}</div>;
               })}
             </div>
           </div>
@@ -68,7 +69,7 @@ export default async function Home({ lang }: { lang: Lang }) {
 
         <FocusPanel label={t("For business", "للأعمال")}>
           <div className="path terra photo">
-            <div className="path-media"><img src="/img/business-ceiling.jpg" alt={t("Terracotta coffered ceiling", "سقف خزفي بلون التيراكوتا")} loading="lazy" /></div>
+            <div className="path-media"><img src={pic("/img/business-ceiling.jpg")} alt={t("Terracotta coffered ceiling", "سقف خزفي بلون التيراكوتا")} loading="lazy" /></div>
             <div className="eyebrow">{t("For business", "للأعمال")}</div>
             <h2>{t("For your café, restaurant or business", "لمقهاك ولمطعمك ولمؤسستك")}</h2>
             <p style={{ maxWidth: 420 }}>{t("Custom tableware in your colours, with your logo, made in the quantities you need.", "أوانٍ مخصّصة بألوانك وشعارك، وبالكميات التي تحتاجها.")}</p>
@@ -125,7 +126,7 @@ export default async function Home({ lang }: { lang: Lang }) {
         </section>
 
         <section className="wrap section story">
-          <div className="photo" style={{ height: 640 }}><img src="/img/story-table.jpg" alt={t("Glazed plates, saucers and cups stamped with the Solaire logo, laid out on a table in our studio", "أطباق وصحون وأكواب مطليّة مختومة بشعار Solaire على طاولة في معملنا")} loading="lazy" /></div>
+          <div className="photo" style={{ height: 640 }}><img src={pic("/img/story-table.jpg")} alt={t("Glazed plates, saucers and cups stamped with the Solaire logo, laid out on a table in our studio", "أطباق وصحون وأكواب مطليّة مختومة بشعار Solaire على طاولة في معملنا")} loading="lazy" /></div>
           <div>
             <div className="eyebrow">{t("Our story", "قصتنا")}</div>
             <h2 style={{ margin: "14px 0 22px" }}>{t(<>From clay to kiln,<br />by hand.</>, <>من الطين إلى الفرن،<br />بأيدينا.</>)}</h2>

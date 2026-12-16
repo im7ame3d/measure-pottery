@@ -4,6 +4,9 @@ import { CatalogProvider } from "@/components/Catalog";
 import { LangProvider } from "@/components/Lang";
 import { arFontVars } from "@/lib/fonts-ar";
 import { getProducts } from "@/lib/catalog";
+import { getContent } from "@/lib/content";
+import { setContent } from "@/lib/content-store";
+import { ContentProvider } from "@/components/Content";
 import { SITE_URL } from "@/lib/site";
 import "../globals.css";
 
@@ -16,11 +19,12 @@ export const metadata: Metadata = {
 };
 
 export default async function ArabicRootLayout({ children }: { children: React.ReactNode }) {
-  const products = await getProducts();
+  const [products, content] = await Promise.all([getProducts(), getContent()]);
+  setContent(content); // for the server-rendered pages below
   return (
     <html lang="ar" dir="rtl" className={arFontVars}>
       <body>
-        <LangProvider lang="ar"><CatalogProvider products={products}><CartProvider>{children}</CartProvider></CatalogProvider></LangProvider>
+        <ContentProvider content={content}><LangProvider lang="ar"><CatalogProvider products={products}><CartProvider>{children}</CartProvider></CatalogProvider></LangProvider></ContentProvider>
       </body>
     </html>
   );
