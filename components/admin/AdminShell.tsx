@@ -62,8 +62,7 @@ export default function AdminShell({ title, actions, children }: { title: string
           })}
         </nav>
         <div className="adm-side-foot">
-          <a href="/?edit" target="_blank" rel="noreferrer">تعديل الموقع ↗</a>
-          <a href="/" target="_blank" rel="noreferrer">عرض الموقع ↗</a>
+          <a href="/" target="_blank" rel="noreferrer">زيارة الموقع ↗</a>
           <span className="muted" dir="ltr">{session.user.email}</span>
           <button className="adm-link" onClick={() => admin().auth.signOut()}>تسجيل الخروج</button>
         </div>

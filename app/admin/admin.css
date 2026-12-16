@@ -100,7 +100,7 @@
   .adm-side nav { order: 2; flex-direction: row; width: calc(100% + 28px); margin-inline: -14px; padding: 0 14px 8px; overflow-x: auto; }
   .adm-side nav a { white-space: nowrap; padding: 8px 12px; font-size: 14px; }
   .adm-side-foot { order: 1; margin: 0; margin-inline-start: auto; flex-direction: row; align-items: center; gap: 14px; white-space: nowrap; }
-  .adm-side-foot span, .adm-side-foot a[href="/"] { display: none; }
+  .adm-side-foot span { display: none; }
   .adm-tiles { grid-template-columns: 1fr 1fr; }
   .adm-two, .adm-grid2, .adm-grid3 { grid-template-columns: 1fr; }
   .adm-row-btn { grid-template-columns: auto 1fr auto; row-gap: 6px; padding: 16px; }
