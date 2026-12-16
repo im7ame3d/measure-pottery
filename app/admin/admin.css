@@ -95,11 +95,12 @@
 
 @media (max-width: 900px) {
   .adm { grid-template-columns: 1fr; }
-  .adm-side { position: sticky; height: auto; z-index: 10; flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .adm-side { position: sticky; height: auto; z-index: 10; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px 0; border-inline-end: 0; border-bottom: 1px solid var(--line); }
   .adm-brand img { height: 36px; }
-  .adm-side nav { flex-direction: row; }
+  .adm-side nav { order: 2; flex-direction: row; width: calc(100% + 28px); margin-inline: -14px; padding: 0 14px 8px; overflow-x: auto; }
   .adm-side nav a { white-space: nowrap; padding: 8px 12px; font-size: 14px; }
-  .adm-side-foot { display: none; }
+  .adm-side-foot { order: 1; margin: 0; margin-inline-start: auto; flex-direction: row; align-items: center; gap: 14px; white-space: nowrap; }
+  .adm-side-foot span, .adm-side-foot a[href="/"] { display: none; }
   .adm-tiles { grid-template-columns: 1fr 1fr; }
   .adm-two, .adm-grid2, .adm-grid3 { grid-template-columns: 1fr; }
   .adm-row-btn { grid-template-columns: auto 1fr auto; row-gap: 6px; padding: 16px; }
@@ -108,4 +109,3 @@
   .adm-h1 { font-size: 26px; }
 }
 
-/* Site content: swappable images */

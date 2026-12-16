@@ -19,11 +19,17 @@ export default function AdminShell({ title, actions, children }: { title: string
   const path = usePathname();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined);
+  // Opened from a password-reset email: ask for the new password before anything else.
+  const [recovering, setRecovering] = useState(false);
+  const [linkError, setLinkError] = useState(false);
 
   useEffect(() => {
+    const hash = location.hash;
+    if (/type=recovery/.test(hash)) setRecovering(true);
+    if (/error_code=/.test(hash)) { setLinkError(true); history.replaceState(null, "", location.pathname); }
     const sb = admin();
     sb.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = sb.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") setRecovering(true); });
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -32,7 +38,8 @@ export default function AdminShell({ title, actions, children }: { title: string
   }, [session]);
 
   if (session === undefined || (session && isAdmin === undefined)) return <div className="adm-center"><p className="muted">جارٍ التحميل…</p></div>;
-  if (!session) return <Login />;
+  if (!session) return <Login linkError={linkError} />;
+  if (recovering) return <NewPassword done={() => { history.replaceState(null, "", location.pathname); setRecovering(false); }} />;
   if (!isAdmin)
     return (
       <div className="adm-center">
@@ -69,18 +76,51 @@ export default function AdminShell({ title, actions, children }: { title: string
   );
 }
 
-function Login() {
-  const [mode, setMode] = useState<"in" | "up">("in");
+function NewPassword({ done }: { done: () => void }) {
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (password !== again) { setErr("كلمتا المرور غير متطابقتين."); return; }
+    setBusy(true); setErr("");
+    const { error } = await admin().auth.updateUser({ password });
+    setBusy(false);
+    if (error) setErr(error.message.includes("different") ? "اختر كلمة مرور غير القديمة." : "ما قدرنا نحفظ كلمة المرور، جرّب مرة ثانية.");
+    else done();
+  }
+
+  return (
+    <div className="adm-center">
+      <form className="adm-card adm-narrow" onSubmit={submit}>
+        <img src="/logo/logo.svg" alt="Measure Ceramics" className="adm-login-logo" />
+        <h1 className="adm-h1">كلمة مرور جديدة</h1>
+        <label className="adm-field"><span>كلمة المرور الجديدة</span><input className="input" type="password" dir="ltr" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" autoFocus /></label>
+        <label className="adm-field"><span>أعد كتابتها</span><input className="input" type="password" dir="ltr" required minLength={8} value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></label>
+        {err && <p className="adm-err">{err}</p>}
+        <button className="btn primary" disabled={busy}>{busy ? "…" : "حفظ"}</button>
+      </form>
+    </div>
+  );
+}
+
+function Login({ linkError }: { linkError: boolean }) {
+  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(linkError ? { ok: false, text: "انتهت صلاحية الرابط. اطلب رابطاً جديداً." } : null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg(null);
     const sb = admin();
-    if (mode === "in") {
+    if (mode === "reset") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/admin` });
+      setMsg(error ? { ok: false, text: error.message.includes("rate") ? "طلبت رابطاً قبل قليل. انتظر دقائق ثم جرّب مرة ثانية." : "ما قدرنا نرسل الرابط، جرّب مرة ثانية." } : { ok: true, text: "إذا كان البريد مسجّلاً، وصلك رابط لتعيين كلمة مرور جديدة." });
+    } else if (mode === "in") {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) setMsg({ ok: false, text: error.message.includes("confirm") ? "لم يتم تأكيد البريد بعد. افتح رسالة التأكيد في بريدك." : "البريد أو كلمة المرور غير صحيحة." });
       else { location.reload(); return; } // reload so the page loads its data as the signed-in admin
@@ -95,13 +135,14 @@ function Login() {
     <div className="adm-center">
       <form className="adm-card adm-narrow" onSubmit={submit}>
         <img src="/logo/logo.svg" alt="Measure Ceramics" className="adm-login-logo" />
-        <h1 className="adm-h1">{mode === "in" ? "تسجيل الدخول" : "إنشاء حساب المسؤول"}</h1>
+        <h1 className="adm-h1">{mode === "in" ? "تسجيل الدخول" : mode === "reset" ? "نسيت كلمة المرور" : "إنشاء حساب المسؤول"}</h1>
         <label className="adm-field"><span>البريد الإلكتروني</span><input className="input" type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-        <label className="adm-field"><span>كلمة المرور</span><input className="input" type="password" dir="ltr" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} /></label>
+        {mode !== "reset" && <label className="adm-field"><span>كلمة المرور</span><input className="input" type="password" dir="ltr" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} /></label>}
         {msg && <p className={msg.ok ? "adm-ok" : "adm-err"}>{msg.text}</p>}
-        <button className="btn primary" disabled={busy}>{busy ? "…" : mode === "in" ? "دخول" : "إنشاء الحساب"}</button>
+        <button className="btn primary" disabled={busy}>{busy ? "…" : mode === "in" ? "دخول" : mode === "reset" ? "أرسل الرابط" : "إنشاء الحساب"}</button>
+        {mode === "in" && <button type="button" className="adm-link" onClick={() => { setMode("reset"); setMsg(null); }}>نسيت كلمة المرور؟</button>}
         <button type="button" className="adm-link" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }}>
-          {mode === "in" ? "أول مرة؟ أنشئ حسابك" : "عندي حساب، سجّل دخولي"}
+          {mode === "in" ? "أول مرة؟ أنشئ حسابك" : "رجوع لتسجيل الدخول"}
         </button>
       </form>
     </div>
